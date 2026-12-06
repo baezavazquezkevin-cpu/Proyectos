@@ -1,1 +1,72 @@
-<h1>hola</h1>
+<!DOCTYPE html>
+<html lang="es"></html>
+<head></head>
+<meta charset=""utf-8 />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title> laboratorio web</title></title>
+<style></style>
+*{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+body{
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #172554 0%, #090d16 70%)
+    color: #f8fafc;
+    font-family: system-ui, apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;ç
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+h1{
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    letter-spacing: -0.02em;
+}
+p{
+    max-width: 46ch;
+    color: cbd5e1;
+    line-height: 1.6;
+}
+button{
+    background: #38bdf8;
+    color: #090d16;
+    border: none;
+    border-radius: 999px;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15 ease, background 0.2s ease;
+}
+button:hover {
+    bakcground: #7dd3fc;
+    transform: translateY(-2px);
+}
+.contador {
+    font-size: 0.95rem;
+    color: #94a3b8;
+}
+</style>
+</head>
+<body>
+    <h1>Primer prototipo en marcha</h1>
+    <p>Editado en vs code, guardado en github y publicado en github pages</p>
+    <button id"btnAccion">pulsar señal</button>
+    <div class=""contador" id="estado">Señales enviadas: 0</div>
+
+    <script>
+        let pulsos = 0;
+        const boton = document.getElementById("btnAccion")
+        const contador = document.getElementById("estado")
+        boton.addEventListener8"click", () => {
+            pulsos+= 1;
+            estado.textContent = 'señales enviadas: ${pulsos}';
+        }
+    </script>
+    </body>
+    </html>
