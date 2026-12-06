@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vía Láctea Interactiva</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #03050a;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .hud {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(10, 15, 30, 0.65);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      pointer-events: none;
+    }
+    .hud h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .hud p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="galaxia"></canvas>
+
+  <div class="hud">
+    <h1>Vía Láctea</h1>
+    <p>Mueve el cursor o desliza para inclinar • Rueda para zoom</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("galaxia");
+    const ctx = canvas.getContext("2d");
+
+    let ancho, alto;
+    let estrellas = [];
+    let estrellasFondo = [];
+
+    // Parámetros de la galaxia
+    const NUM_ESTRELLAS = 3200;
+    const BRAZOS = 4;
+    const GIRO_ESPIRAL = 3.6;
+
+    // Interacción
+    let rotacionBase = 0;
+    let inclinacionY = 0.45;
+    let rotacionZ = 0;
+    let zoom = 1;
+    let objetivoInclinacion = 0.45;
+    let objetivoRotacionZ = 0;
+
+    function ajustarPantalla() {
+      ancho = canvas.width = window.innerWidth;
+      alto = canvas.height = window.innerHeight;
+    }
+
+    function crearEstrellas() {
+      estrellas = [];
+      estrellasFondo = [];
+
+      // Estrellas lejanas de fondo
+      for (let i = 0; i < 350; i++) {
+        estrellasFondo.push({
+          x: Math.random() * ancho,
+          y: Math.random() * alto,
+          radio: Math.random() * 1.3,
+          alpha: 0.2 + Math.random() * 0.7
+        });
+      }
+
+      // Estrellas de los brazos espirales
+      const radioMaximo = Math.min(ancho, alto) * 0.48;
+
+      for (let i = 0; i < NUM_ESTRELLAS; i++) {
+        // Distribución más densa hacia el centro
+        const progreso = Math.pow(Math.random(), 1.6);
+        const radio = progreso * radioMaximo;
+
+        const brazo = i % BRAZOS;
+        const anguloBrazo = (brazo / BRAZOS) * Math.PI * 2;
+        const anguloEspiral = progreso * GIRO_ESPIRAL;
+
+        // Dispersión orgánica alrededor de cada brazo
+        const dispersion = (Math.random() - 0.5) * (0.45 + progreso * 0.9);
+        const angulo = anguloBrazo + anguloEspiral + dispersion;
+
+        // Altura respecto al plano galáctico (bulbo central más grueso)
+        const grosor = (1 - progreso * 0.7) * 35;
+        const z = (Math.random() - 0.5) * grosor;
+
+        // Color según distancia al núcleo (cálido en el centro, azulado en brazos)
+        let color;
+        if (progreso < 0.18) {
+          color = `rgba(255, 244, 214, ${0.7 + Math.random() * 0.3})`;
+        } else if (progreso < 0.5) {
+          color = Math.random() > 0.4
+            ? `rgba(253, 224, 171, ${0.5 + Math.random() * 0.4})`
+            : `rgba(186, 230, 253, ${0.5 + Math.random() * 0.4})`;
+        } else {
+          color = Math.random() > 0.25
+            ? `rgba(125, 211, 252, ${0.4 + Math.random() * 0.5})`
+            : `rgba(196, 181, 253, ${0.4 + Math.random() * 0.4})`;
+        }
+
+        estrellas.push({
+          radio,
+          angulo,
+          z,
+          tamano: (1 - progreso * 0.5) * (0.8 + Math.random() * 1.6),
+          color,
+          velocidad: 0.0018 / (0.3 + progreso)
+        });
+      }
+    }
+
+    function dibujarNucleo(cx, cy) {
+      const gradiente = ctx.createRadialGradient(cx, cy, 0, cx, cy, 130 * zoom);
+      gradiente.addColorStop(0, "rgba(255, 250, 235, 0.95)");
+      gradiente.addColorStop(0.2, "rgba(253, 224, 171, 0.45)");
+      gradiente.addColorStop(0.55, "rgba(147, 197, 253, 0.12)");
+      gradiente.addColorStop(1, "rgba(3, 5, 10, 0)");
+
+      ctx.fillStyle = gradiente;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 130 * zoom, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function animar() {
+      ctx.fillStyle = "rgba(3, 5, 10, 0.35)";
+      ctx.fillRect(0, 0, ancho, alto);
+
+      // Suavizar movimiento de cámara
+      inclinacionY += (objetivoInclinacion - inclinacionY) * 0.06;
+      rotacionZ += (objetivoRotacionZ - rotacionZ) * 0.06;
+
+      // Estrellas de fondo
+      for (const ef of estrellasFondo) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${ef.alpha})`;
+        ctx.fillRect(ef.x, ef.y, ef.radio, ef.radio);
+      }
+
+      const cx = ancho / 2;
+      const cy = alto / 2;
+
+      dibujarNucleo(cx, cy);
+
+      rotacionBase += 0.0015;
+
+      for (const e of estrellas) {
+        const anguloActual = e.angulo + rotacionBase + e.velocidad * 15;
+
+        // Coordenadas 3D en el disco galáctico
+        const x3d = Math.cos(anguloActual) * e.radio;
+        const y3d = Math.sin(anguloActual) * e.radio;
+
+        // Rotación en el plano
+        const xr = x3d * Math.cos(rotacionZ) - y3d * Math.sin(rotacionZ);
+        const yr = x3d * Math.sin(rotacionZ) + y3d * Math.cos(rotacionZ);
+
+        // Proyección con inclinación y zoom
+        const pantallaX = cx + xr * zoom;
+        const pantallaY = cy + (yr * inclinacionY + e.z) * zoom;
+
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(pantallaX, pantallaY, e.tamano * Math.sqrt(zoom), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(animar);
+    }
+
+    // Control con mouse y pantalla táctil
+    window.addEventListener("mousemove", (e) => {
+      const nx = (e.clientX / ancho) * 2 - 1;
+      const ny = (e.clientY / alto);
+      objetivoRotacionZ = nx * 0.6;
+      objetivoInclinacion = 0.2 + ny * 0.75;
+    });
+
+    window.addEventListener("touchmove", (e) => {
+      if (e.touches.length > 0) {
+        const toque = e.touches[0];
+        const nx = (toque.clientX / ancho) * 2 - 1;
+        const ny = (toque.clientY / alto);
+        objetivoRotacionZ = nx * 0.6;
+        objetivoInclinacion = 0.2 + ny * 0.75;
+      }
+    }, { passive: true });
+
+    window.addEventListener("wheel", (e) => {
+      zoom += e.deltaY * -0.0008;
+      zoom = Math.min(Math.max(0.5, zoom), 2.4);
+    });
+
+    window.addEventListener("resize", () => {
+      ajustarPantalla();
+      crearEstrellas();
+    });
+
+    ajustarPantalla();
+    crearEstrellas();
+    animar();
+  </script>
+</body>
+</html>
